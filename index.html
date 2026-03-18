@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Інтерактивний магазин</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family: 'Inter', sans-serif; background: #f5f5f5; }
+  header { background:#1a1a1a; color:#fff; padding:20px; text-align:center; font-size:28px; font-weight:700; }
+  
+  .container { display:flex; padding:30px; gap:20px; justify-content:center; }
+  
+  .products { flex:3; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:20px; }
+  
+  .product-card { background:#fff; border-radius:15px; padding:15px; text-align:center; box-shadow:0 8px 15px rgba(0,0,0,0.1); cursor:pointer; position:relative; transition:0.3s; }
+  .product-card:hover { transform:translateY(-5px); box-shadow:0 15px 25px rgba(0,0,0,0.2); }
+  .product-card img { width:100%; height:120px; object-fit:cover; border-radius:12px; margin-bottom:10px; }
+  .product-card span { display:block; font-weight:600; margin-bottom:5px; }
+  
+  .cart-panel { position:fixed; right:0; top:0; width:300px; height:100%; background:#fff; border-left:2px solid #ddd; padding:20px; overflow-y:auto; box-shadow:-5px 0 15px rgba(0,0,0,0.1); transform:translateX(100%); transition:0.4s; z-index:100; }
+  .cart-panel.open { transform:translateX(0); }
+  
+  .cart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
+  .cart-header button { background:#1a1a1a; color:#fff; border:none; padding:5px 10px; border-radius:8px; cursor:pointer; transition:0.3s; }
+  .cart-header button:hover { background:#333; }
+  
+  .cart-item { display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #eee; padding-bottom:5px; }
+  .checkout { margin-top:15px; width:100%; padding:12px; background:#1a1a1a; color:#fff; border:none; border-radius:12px; font-weight:600; cursor:pointer; transition:0.3s; }
+  .checkout:hover { background:#333; }
+  
+  #discountMsg { margin-top:10px; font-weight:600; color:green; text-align:center; }
+  
+  .fly-item { position:absolute; width:50px; height:50px; border-radius:12px; z-index:200; pointer-events:none; transition:transform 0.8s ease-in-out, opacity 0.8s ease-in-out; }
+</style>
+</head>
+<body>
+
+<header>🛒 Інтерактивний магазин</header>
+
+<div class="container">
+  <div class="products" id="productList"></div>
+</div>
+
+<div class="cart-panel" id="cartPanel">
+  <div class="cart-header">
+    <h3>Кошик</h3>
+    <button onclick="toggleCart()">Закрити</button>
+  </div>
+  <div id="cartItems"></div>
+  <h4>Сума: $<span id="cartTotal">0</span></h4>
+  <div id="discountMsg"></div>
+  <button class="checkout" onclick="checkout()">Оформити</button>
+</div>
+
+<script>
+const products = [
+  {id:1,name:"Смартфон",price:500,img:"https://picsum.photos/seed/e1/200"},
+  {id:2,name:"Ноутбук",price:1200,img:"https://picsum.photos/seed/e2/200"},
+  {id:3,name:"Навушники",price:100,img:"https://picsum.photos/seed/e3/200"},
+  {id:4,name:"Футболка",price:25,img:"https://picsum.photos/seed/c1/200"},
+  {id:5,name:"Джинси",price:60,img:"https://picsum.photos/seed/c2/200"},
+  {id:6,name:"Кросівки",price:80,img:"https://picsum.photos/seed/c3/200"},
+  {id:7,name:"Рюкзак",price:40,img:"https://picsum.photos/seed/a1/200"},
+  {id:8,name:"Годинник",price:150,img:"https://picsum.photos/seed/a2/200"},
+  {id:9,name:"Окуляри",price:60,img:"https://picsum.photos/seed/a3/200"}
+];
+
+let cart = [];
+
+function showProducts(){
+  const list = document.getElementById("productList");
+  list.innerHTML="";
+  products.forEach(p=>{
+    const div = document.createElement("div");
+    div.className="product-card";
+    div.innerHTML=`<img src="${p.img}"><span>${p.name}</span><span>$${p.price}</span>`;
+    div.onclick = (e)=> addToCart(p,e);
+    list.appendChild(div);
+  });
+}
+
+function addToCart(product,event){
+  // Анімація "літаючої картки"
+  const fly = document.createElement("img");
+  fly.src=product.img;
+  fly.className="fly-item";
+  document.body.appendChild(fly);
+  const rect=event.target.closest(".product-card").getBoundingClientRect();
+  fly.style.left=rect.left+"px";
+  fly.style.top=rect.top+"px";
+  setTimeout(()=>{
+    const cartPanel=document.getElementById("cartPanel");
+    const cartRect=cartPanel.getBoundingClientRect();
+    fly.style.transform=`translate(${cartRect.left - rect.left + 100}px, ${cartRect.top - rect.top + 50}px) scale(0.1)`;
+    fly.style.opacity=0;
+  },50);
+  setTimeout(()=>fly.remove(),800);
+  
+  cart.push(product);
+  renderCart();
+  openCart();
+}
+
+function renderCart(){
+  const cartDiv=document.getElementById("cartItems");
+  cartDiv.innerHTML="";
+  let total=0;
+  cart.forEach(item=>{
+    total+=item.price;
+    const div=document.createElement("div");
+    div.className="cart-item";
+    div.innerHTML=`${item.name} <span>$${item.price}</span>`;
+    cartDiv.appendChild(div);
+  });
+  const discountMsg = document.getElementById("discountMsg");
+  if(total>=500){
+    discountMsg.innerText="Вітаємо! Застосовано знижку 10% 🎉";
+    document.getElementById("cartTotal").innerText=(total*0.9).toFixed(2);
+  }else{
+    discountMsg.innerText="";
+    document.getElementById("cartTotal").innerText=total;
+  }
+}
+
+function checkout(){
+  if(cart.length===0){ alert("Кошик порожній!"); return; }
+  alert(`Ви замовили ${cart.length} товарів на суму $${document.getElementById("cartTotal").innerText}`);
+  cart=[];
+  renderCart();
+  closeCart();
+}
+
+function toggleCart(){
+  document.getElementById("cartPanel").classList.toggle("open");
+}
+
+function openCart(){ document.getElementById("cartPanel").classList.add("open"); }
+function closeCart(){ document.getElementById("cartPanel").classList.remove("open"); }
+
+showProducts();
+</script>
+
+</body>
+</html>
